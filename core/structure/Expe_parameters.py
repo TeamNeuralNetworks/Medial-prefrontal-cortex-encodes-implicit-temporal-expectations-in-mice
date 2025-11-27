@@ -1,0 +1,353 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Mon Nov 15 17:20:51 2021
+
+@author: Pierre.LE-CABEC
+"""
+import numpy as np
+import quantities as pq
+
+
+save_base_path = r'D:\PaperFede\processed_data\pre_computed_data'
+data_base_path = r'D:\PaperFede\raw_data'
+spike_base_path = r'D:\PaperFede\processed_data\spike'
+unit_summary_path = r'D:/PaperFede/processed_data/spike/All_units_summary.xlsx'
+
+
+screen_dpi = 96 #nuber of pixel per inch of the screen
+
+probe_gemoetry = np.array([[-18.5, 140. ],
+                            [-14.5, 100. ],
+                            [-10.5,  60. ],
+                            [ -8.5,  20. ],
+                            [  0. ,   0. ],
+                            [  8.5,  40. ],
+                            [ 12.5,  80. ],
+                            [ 16.5, 120. ],
+                            [181.5, 140. ],
+                            [185.5, 100. ],
+                            [189.5,  60. ],
+                            [191.5,  20. ],
+                            [200. ,   0. ],
+                            [208.5,  40. ],
+                            [212.5,  80. ],
+                            [216.5, 120. ]])*pq.um
+
+['black', 'grey', 'red', 'orangered', 'yellow','yellowgreen', 'green', 'lime', 'cyan', 'blue', 'dodgerblue', 'indigo', 'purple']
+
+
+base_ephy_sampling_rate = 20000
+
+good_channel_for_lfp = [8, 9, 10, 11, 12, 13, 14, 15]
+
+band_param = {
+                'Delta' : {'freq_low':1.5, 'freq_high':4, 'f0':0.6, 'tfr_sampling_rate': 16, 'delta_freq': 0.05}, #f0=0.6
+                'Theta' : {'freq_low':4, 'freq_high':10, 'f0':1, 'tfr_sampling_rate': 40, 'delta_freq': 0.12},
+                'Beta' : {'freq_low':10, 'freq_high':30, 'f0':1, 'tfr_sampling_rate': 120.48192771084338, 'delta_freq': 0.4},
+                'new_Theta' : {'freq_low':4, 'freq_high':12, 'f0':1, 'tfr_sampling_rate': 40, 'delta_freq': 0.12},
+                'new_Beta' : {'freq_low':12, 'freq_high':30, 'f0':1, 'tfr_sampling_rate': 120.48192771084338, 'delta_freq': 0.4},
+                'Gamma' : {'freq_low':30, 'freq_high':80, 'f0':3, 'tfr_sampling_rate': 322.5806451612903, 'delta_freq': 1}, 
+                'low': {'freq_low':1.5, 'freq_high':30, 'f0':1, 'tfr_sampling_rate': 120.59307340061352, 'delta_freq': 0.5}, 
+                'LFP': {'freq_low':1, 'freq_high':100, 'f0':1, 'tfr_sampling_rate': 400, 'delta_freq': 0.5}, 
+              }
+
+protocol_order_dict = {'14': {'6401': {'Random Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                        {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                   'Fixed Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}],  
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                               {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                               {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                   },
+                          '6402': {'Random Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                    'Fixed Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                      {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                      {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                      {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}],  
+                                    'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                     },
+                           '6409': {'Random Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                     'Fixed Delay': [{'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                      {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                      {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                      {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}],  
+                                    'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                     },
+                           },
+                       '15': {'173': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                       {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                       {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                       {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                       {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                       {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                               {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                               {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                  },
+                           '174': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                           {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                           {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                           {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                           {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                           {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                 },
+                           '176': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-6', 'protocol_order': -6, 'condition_list': ['No Stim']},]
+                                 },
+                           },
+                       '16': {'6924': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                         {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                         {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                         {'protocol': 'P15', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                         {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                         {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                   'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P15', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P18', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P16', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                               {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']}]
+                                   },
+                           '6928': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P18', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P16', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                {'protocol': 'P18', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                {'protocol': 'P16', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                {'protocol': 'P13', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                {'protocol': 'P15', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                                               {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']}]
+                                  },
+                           # '6934': {'Random Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                           #                          {'protocol': 'P16', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                           #                          {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                           #                          {'protocol': 'P18', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                           #                          {'protocol': 'P15', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                           #        'Fixed Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                           #                      {'protocol': 'P16', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                           #                      {'protocol': 'P18', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                           #                      {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                           #                      {'protocol': 'P13', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                           #        'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                           #                     {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                           #                     {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                           #                     {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},
+                           #                     {'protocol': '-5', 'protocol_order': -5, 'condition_list': ['No Stim']}]
+                           #        },
+                           },
+                       '17': {'6456': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                         {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                         {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                         {'protocol': 'P18', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                         {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                         {'protocol': 'P16', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                   'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P18', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P15', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']}]
+                                   },
+                            '6457': {'Random Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P15', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P18', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P13', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                   'Fixed Delay': [{'protocol': 'NB', 'protocol_order': 0, 'condition_list': ['No Stim']}, 
+                                                    {'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P16', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                  'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                               {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                               {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                               {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']}]
+                                   },
+                            },
+                       'fake': {
+                                '1': {'Random Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                        {'protocol': 'P15', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P16', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P18', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                        {'protocol': 'P13', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Fixed Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P16', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P18', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                      'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                   {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},]
+                                      },
+                                '2': {'Random Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                        {'protocol': 'P13', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P18', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                        {'protocol': 'P15', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                        {'protocol': 'P16', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                    'Fixed Delay': [{'protocol': 'P0', 'protocol_order': 1, 'condition_list': ['No Stim']},  
+                                                    {'protocol': 'P18', 'protocol_order': 2, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P13', 'protocol_order': 3, 'condition_list': ['No Stim', 'Stim']}, 
+                                                    {'protocol': 'P16', 'protocol_order': 4, 'condition_list': ['No Stim', 'Stim']},
+                                                    {'protocol': 'P15', 'protocol_order': 5, 'condition_list': ['No Stim', 'Stim']}], 
+                                    'Training': [{'protocol': '-1', 'protocol_order': -1, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-2', 'protocol_order': -2, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-3', 'protocol_order': -3, 'condition_list': ['No Stim']},
+                                                 {'protocol': '-4', 'protocol_order': -4, 'condition_list': ['No Stim']},]
+                                    },
+                                },
+                       }
+
+fake_mouse_parameters= {
+                        '1': {'lick_rate_pre': 1.5,
+                              'lick_rate_post': 3,
+                              'wheel_speed_pre': 20,
+                              'wheel_speed_post': 40,
+                              'Delta': {'freq': 3,
+                                        'base_ampl_pre': 0.0005,
+                                        'base_ampl_post': 0.001,},
+                              'Theta': {'freq': 7,
+                                        'base_ampl_pre': 0.0005,
+                                        'base_ampl_post': 0.001},
+                              'Beta': {'freq': 20,
+                                        'base_ampl_pre': 0.0005,
+                                        'base_ampl_post': 0.001},
+                              'Gamma': {'freq': 60,
+                                        'base_ampl_pre': 0.0005,
+                                        'base_ampl_post': 0.001},
+
+                              'units': {'-1': {'rate_pre': 5,
+                                               'rate_post': 10},
+                                        '-2': {'rate_pre': 5,
+                                               'rate_post': 10},
+                                        '-3': {'rate_pre': 5,
+                                               'rate_post': 10},
+                                        '-4': {'rate_pre': 5,
+                                               'rate_post': 10},
+                                        '-5': {'rate_pre': 5,
+                                               'rate_post': 10},}
+                              },
+                        
+                        '2': {'lick_rate_pre': 3,
+                              'lick_rate_post': 6,
+                              'wheel_speed_pre': 30,
+                              'wheel_speed_post': 50,
+                              'Delta': {'freq': 3,
+                                        'base_ampl_pre': 0.001,
+                                        'base_ampl_post': 0.0015,},
+                              'Theta': {'freq': 7,
+                                        'base_ampl_pre': 0.001,
+                                        'base_ampl_post': 0.0015,},
+                              'Beta': {'freq': 20,
+                                        'base_ampl_pre': 0.001,
+                                        'base_ampl_post': 0.0015,},
+                              'Gamma': {'freq': 60,
+                                        'base_ampl_pre': 0.001,
+                                        'base_ampl_post': 0.0015,},
+
+                              'units': {'-6': {'rate_pre': 15,
+                                               'rate_post': 20},
+                                        '-7': {'rate_pre': 15,
+                                               'rate_post': 20},
+                                        '-8': {'rate_pre': 15,
+                                               'rate_post': 20},
+                                        '-9': {'rate_pre': 15,
+                                               'rate_post': 20},
+                                        '-10': {'rate_pre': 15,
+                                               'rate_post': 20},}
+                              },
+                        }
+
+def get_mouse_group(mouse):
+    for group in protocol_order_dict.keys():
+        if mouse in protocol_order_dict[group].keys():
+            return group
+    
+    raise ValueError(f'Mouse "{mouse}" not found.')
+
+def get_mouse_sex(mouse):
+    if mouse in ['6409', '173', '174', '176', '6934', '6456', '6457', '1']:
+        return 'Female'
+    elif mouse in ['6401', '6402', '6924', '6928', '2']:
+        return 'Male'
+    else:
+        raise ValueError(f'Mouse "{mouse}" not found.')
