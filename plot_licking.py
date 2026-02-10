@@ -9,6 +9,7 @@ from scipy.stats import sem
 import pandas as pd
 import seaborn as sns
 import numpy as np
+import xarray as xr
 
 from core.extraction.ephy_data_extraction import compute_ephy_data
 from core.plotting.plotting_toolbox import add_band_to_plot, sliding_mean, color_line_boxplot, PlottingToolboxGUI
@@ -17,9 +18,9 @@ from core.plotting.add_stats_on_boxplot import add_stats_on_boxplot
 
 from core.extraction.licking import compute_average_licking_training_session
 
-sliding_mean_size = 0.2
+sliding_mean_size = 0
 
-window = [0, 2.4]
+window = [-2, 2.4]
 metric = 'slope'
 reward_center = False
 fig = plt.figure(figsize=(12, 6), constrained_layout=True)
@@ -50,7 +51,7 @@ for _, condition_lol in enumerate([
                                         ('Random Delay', 'all', 'P0_first', 'green', 'Random delay', None), 
                                         # ('Random Delay', 400, 'P0_first', 'blue', 'Random 400', None), 
                                         # ('Random Delay', 900, 'P0_first', 'green', 'Random 900', None), 
-                                        ('Fixed Delay', 500, 'P0_first', 'orange', 'Fixed Delay', None),
+                                        # ('Fixed Delay', 500, 'P0_first', 'orange', 'Fixed Delay', None),
                                         ]
                                         
                                         ]):
@@ -74,6 +75,19 @@ for _, condition_lol in enumerate([
                                                                 trial_subset=trial_subset,
                                                                 )
         
+        lick_ds = lick_ds.sel(times=slice(0, 9.89))
+        lick_start = lick_ds.sel(times=slice(8, 10))
+        lick_start = lick_start.assign_coords(times = lick_start.times-10)
+        lick_end = lick_ds.sel(times=slice(0, 8))
+        lick_ds = xr.concat(
+            [
+                lick_start,
+                lick_end,
+            ],
+            dim="times",
+        )
+     
+        
         if reward_center:
             reward_time = 0
         else:
@@ -95,7 +109,7 @@ for _, condition_lol in enumerate([
                 reward_time = 2.4
             else:
                 reward_time = 2+(pre_reward_duration/1000)
-            lick_ds = lick_ds.sel(times=slice(0.2, 8.8))
+            # lick_ds = lick_ds.sel(times=slice(0.2, 8.8))
 
         data_df = pd.concat([data_df, 
                                 compute_metrics(lick_ds, 
@@ -104,7 +118,7 @@ for _, condition_lol in enumerate([
                                                 label_dict={'label': label}, 
                                                 bootstrap_data=False)])
 
-        lick_mean = lick_ds.mean(dim='individue')
+        lick_mean = lick_ds.median(dim='individue')
         lick_sem = lick_ds.reduce(sem, dim='individue')
         
         if sliding_mean_size > 0 and sliding_mean_size is not None:
@@ -137,6 +151,7 @@ for _, condition_lol in enumerate([
                 ax=ax_boxplot, 
                 palette=palette_dict,
                 )
+    ax_boxplot.axhline(0, linestyle='--')
     
     color_line_boxplot(ax_boxplot, palette_dict)
 
@@ -150,3 +165,4 @@ for _, condition_lol in enumerate([
                         stats_disp_style='full',
                         significant_only=False,
                         modify_title=True)
+

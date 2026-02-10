@@ -192,7 +192,7 @@ def extract_session_ephy_data(ephy_files_path_metadata_df, data_type, reward_cen
     
     ephy_files_path_metadata_df = ephy_files_path_metadata_df.reset_index()
     trial_number_array = np.zeros(len(ephy_files_path_metadata_df['trial_number'].unique()))
-    
+    pre_reward_duration_list = []
     session_ephy_map_array = None
     for indx, row in tqdm(ephy_files_path_metadata_df.iterrows(), desc='Trial', total=len(ephy_files_path_metadata_df)):
         raw_sig_path = row['ephy_file_path']
@@ -259,6 +259,7 @@ def extract_session_ephy_data(ephy_files_path_metadata_df, data_type, reward_cen
         session_ephy_map_array[indx] = trial_ephy_map_array
 
         trial_number_array[indx] = trial_nb
+        pre_reward_duration_list.append(row['pre_reward_duration'])
         
         del trial_ephy_map_array 
     
@@ -266,6 +267,7 @@ def extract_session_ephy_data(ephy_files_path_metadata_df, data_type, reward_cen
     if data_type == 'oscillation_amplitude':
         dims = ('trials', 'times', 'frequency', 'channels')
         coords = {'trials': trial_number_array, 
+                  'pre_reward_duration': ('trials', pre_reward_duration_list),
                 'times': map_times,
                 'channels': good_channel_for_lfp,
                 'frequency': freqs,
@@ -274,18 +276,21 @@ def extract_session_ephy_data(ephy_files_path_metadata_df, data_type, reward_cen
     elif data_type in ['kuramoto', 'raw_sig']:
         dims = ('trials', 'times', 'channels')
         coords = {'trials': trial_number_array, 
+                  'pre_reward_duration': ('trials', pre_reward_duration_list),
                 'times': map_times,
                 'channels': good_channel_for_lfp
                 }
     elif data_type == 'phase_amplitude':
         dims = ('trials', 'times', 'data_type')
         coords = {'trials': trial_number_array, 
+                  'pre_reward_duration': ('trials', pre_reward_duration_list),
                 'times': map_times,
                 'data_type': ['amplitude', 'phase']
                 }
     elif data_type == 'phase_phase':
         dims = ('trials', 'times', 'band')
         coords = {'trials': trial_number_array, 
+                  'pre_reward_duration': ('trials', pre_reward_duration_list),
                 'times': map_times,
                 'band': [band.split('_')[0], band.split('_')[1]]
                 }

@@ -43,6 +43,7 @@ def compute_average_licking_training_session(data_set_mode,
                                              save=True, 
                                              return_all_trial=False, 
                                              trial_subset=None,
+                                             pre_reward_order=None,
                                              **kwargs):
     
     print('\nLick', data_set_mode, pre_reward_duration, f'{"reward_center" if reward_center else "trial_center"}')
@@ -56,6 +57,10 @@ def compute_average_licking_training_session(data_set_mode,
     
     if trial_subset is not None:
         info_save_name_dict['trial_subset'] = trial_subset
+        
+    if pre_reward_order is not None:
+        info_save_name_dict['pre_reward_order'] = pre_reward_order
+        
     already_saved, saving_path = check_if_already_saved(**info_save_name_dict)
     
     if already_saved and save and not return_all_trial:
@@ -85,7 +90,6 @@ def compute_average_licking_training_session(data_set_mode,
             licking_df = pd.read_csv(licking_files_path, sep="\t", header=None, names=[
                                      'trial_number', 'lick_rate'])
             
-            
             licking_df['lick_rate'] = licking_df['lick_rate'].str.replace(',', '.').astype(
                 float)  # convert french float notation to python float notation
     
@@ -103,10 +107,14 @@ def compute_average_licking_training_session(data_set_mode,
                 licking_df = licking_df[licking_df['pre_reward_duration']
                                         == pre_reward_duration]
             
+            if pre_reward_order is not None:
+                t = licking_df.groupby('trial_number')['pre_reward_duration'].mean()
+                t = t.reset_index()
+                t['previous_pre_reward'] = [np.nan] + t['pre_reward_duration'].tolist()[:-1]
+            
             # some trial are slightly longer than 10 so those value are deleted
             licking_df = licking_df[licking_df['lick_rate']
                                     < 10].reset_index(drop=True)
-            
             
             if len(licking_df) == 0:
                 print(f'Empty session for {mouse}, {delay}, {protocol}')
@@ -127,7 +135,7 @@ def compute_average_licking_training_session(data_set_mode,
         
         if return_all_trial:
 
-            final_licking_df = final_licking_df.groupby(['time', 'mouse', 'delay', 'protocol', 'trial_number'])[
+            final_licking_df = final_licking_df.groupby(['time', 'mouse', 'delay', 'protocol', 'trial_number', 'pre_reward_duration'])[
                 'lick_rate'].count()/bins_size_s
             final_licking_df = final_licking_df.reset_index()
             
@@ -139,6 +147,7 @@ def compute_average_licking_training_session(data_set_mode,
                 final_mouse_licking_list = []
                 times = None
                 trial_number_list = []
+                pre_reward_duration_list = []
                 for (trial_nb, ), current_trial_session_dict in current_session_lick_df.groupby(['trial_number']):
                     
                     if len(current_trial_session_dict) < len(bins_label): #some bin are empty (not even one lick on this specific bin for the all session)
@@ -148,7 +157,8 @@ def compute_average_licking_training_session(data_set_mode,
                                       'delay': [delay]*len(missing_bins),
                                       'protocol': [protocol]*len(missing_bins),
                                       'lick_rate': [0]*len(missing_bins),
-                                      'trial_number': [trial_nb]*len(missing_bins)
+                                      'trial_number': [trial_nb]*len(missing_bins),
+                                      'pre_reward_duration': [current_trial_session_dict['pre_reward_duration'].iloc[0]]*len(missing_bins),
                                       }
                         current_trial_session_dict = pd.concat([current_trial_session_dict, pd.DataFrame(row_to_add)])
                         current_trial_session_dict = current_trial_session_dict.sort_values(by='time')
@@ -158,12 +168,14 @@ def compute_average_licking_training_session(data_set_mode,
                     times = current_trial_session_dict['time'].tolist()
                     trial_number_list.append(trial_nb)
                     final_mouse_licking_list.append(current_trial_session_dict['lick_rate'])
+                    pre_reward_duration_list.append(current_trial_session_dict['pre_reward_duration'].iloc[0])
                                 
                 xarray_list.append(xr.DataArray(
                                             np.array(final_mouse_licking_list).T,
                                             dims=('times', 'trials'),
                                             coords={'times': times,
-                                                    'trials': trial_number_list},
+                                                    'trials': trial_number_list,
+                                                    'pre_reward_duration': ('trials', pre_reward_duration_list)},
                                             attrs={'pre_reward_duration':pre_reward_duration, 
                                                    'delay': delay,
                                                    'protocol': protocol,

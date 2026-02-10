@@ -39,6 +39,7 @@ def compute_average_wheel_speed_training_session(data_set_mode,
                                                  shuffle_window=None, 
                                                  shuffle_seed=None,
                                                  trial_subset=None,
+                                                 return_all_trial=False, 
                                                  **kwargs):
     
     print('\nWheel', data_set_mode, pre_reward_duration, f'{"reward_center" if reward_center else "trial_center"}')
@@ -55,7 +56,7 @@ def compute_average_wheel_speed_training_session(data_set_mode,
     
     already_saved, saving_path = check_if_already_saved(**info_save_name_dict)
         
-    if already_saved and save:
+    if already_saved and save and not return_all_trial:
         print(f'Saved data found, loading from: {saving_path}')
         return xr.open_dataarray(saving_path)
     else:
@@ -132,51 +133,111 @@ def compute_average_wheel_speed_training_session(data_set_mode,
         if trial_subset is not None:
             final_wheel_speed_df = final_wheel_speed_df[(final_wheel_speed_df['trial_number']>=trial_subset[0]) & (final_wheel_speed_df['trial_number']<=trial_subset[1])]
         
-        final_wheel_speed_df = final_wheel_speed_df.groupby(['time', 'mouse', 'delay', 'protocol'])['instant_speed'].mean().reset_index()
+        if return_all_trial:
+            
+            final_wheel_speed_df = final_wheel_speed_df.groupby(['time', 'mouse', 'delay', 'protocol', 'trial_number', 'pre_reward_duration'])[
+                'instant_speed'].mean()
+            final_wheel_speed_df = final_wheel_speed_df.reset_index()
+            
+            xarray_list = []
+            mouse_session_list = []
+            for (mouse, delay, protocol), current_session_wheel_speed_df in final_wheel_speed_df.groupby(['mouse', 'delay', 'protocol']):
+                final_mouse_wheel_speed_list = []
+                times = None
+                trial_number_list = []
+                pre_reward_duration_list = []
+                for (trial_nb, ), current_trial_session_dict in current_session_wheel_speed_df.groupby(['trial_number']):
+                    
+                    missing_bins = bins[~np.isin(bins, current_trial_session_dict['time'].tolist())]
+                    row_to_add = {'time': missing_bins,
+                                  'mouse': [mouse]*len(missing_bins),
+                                  'delay': [delay]*len(missing_bins),
+                                  'protocol': [protocol]*len(missing_bins),
+                                  'instant_speed': [0]*len(missing_bins),
+                                  'trial_number': [trial_nb]*len(missing_bins),
+                                  'pre_reward_duration': [current_trial_session_dict['pre_reward_duration'].iloc[0]]*len(missing_bins),
+                                  }
+                    current_trial_session_dict = pd.concat([current_trial_session_dict, pd.DataFrame(row_to_add)])
+                    current_trial_session_dict = current_trial_session_dict.sort_values(by='time')
+                    
+                    # additionanp.array(current_trial_session_dict['time'])[~np.isin(current_trial_session_dict['time'].tolist(), bins_label)]
+                    
+
+                    if times is not None:
+                        assert times == current_trial_session_dict['time'].tolist()
+                        
+                    times = current_trial_session_dict['time'].tolist()
+                    
+                    trial_number_list.append(trial_nb)
+                    final_mouse_wheel_speed_list.append(current_trial_session_dict['instant_speed'])
+                    pre_reward_duration_list.append(current_trial_session_dict['pre_reward_duration'].iloc[0])
+                                
+                xarray_list.append(xr.DataArray(
+                                            np.array(final_mouse_wheel_speed_list).T,
+                                            dims=('times', 'trials'),
+                                            coords={'times': times,
+                                                    'trials': trial_number_list,
+                                                    'pre_reward_duration': ('trials', pre_reward_duration_list)},
+                                            attrs={'pre_reward_duration':pre_reward_duration, 
+                                                   'delay': delay,
+                                                   'protocol': protocol,
+                                                   'reward_center':reward_center, 
+                                                   'data_type': 'lick',
+                                                   'bins_size_s': bins_size_s,
+                                                   **kwargs},
+                                            name=f"{data_set_mode}")
+                    )
+                mouse_session_list.append(mouse)
+                
+            return xr.concat(xarray_list, pd.Index(mouse_session_list, name="individue"))
         
-        #convertion to DataArray so that all data have the same structure
-        xarray_list = []
-        mouse_session_list = []
-        for mouse, delay, protocol in final_wheel_speed_df.groupby(['mouse', 'delay', 'protocol']).groups.keys():
-            mask = (final_wheel_speed_df['mouse'] == mouse) & \
-                   (final_wheel_speed_df['delay'] == delay) & \
-                   (final_wheel_speed_df['protocol'] == protocol)
-            
-            current_session_wheel_speed_df = final_wheel_speed_df[mask]
-            
-            if len(current_session_wheel_speed_df) < len(bins): #some bin are empty (not even one lick on this specific bin for the all session)
-                missing_bins = bins[~np.isin(bins, current_session_wheel_speed_df['time'].tolist())]
-                row_to_add = {'time': missing_bins,
-                              'mouse': [mouse]*len(missing_bins),
-                              'delay': [delay]*len(missing_bins),
-                              'protocol': [protocol]*len(missing_bins),
-                              'instant_speed': [0]*len(missing_bins),
-                              }
-                current_session_wheel_speed_df = pd.concat([current_session_wheel_speed_df, pd.DataFrame(row_to_add)])
-                current_session_wheel_speed_df = current_session_wheel_speed_df.sort_values(by='time')
-            
-            xarray_list.append(xr.DataArray(
-                                        current_session_wheel_speed_df['instant_speed'],
-                                        dims=('times'),
-                                        coords={'times': current_session_wheel_speed_df['time']},
-                                        attrs={'pre_reward_duration':pre_reward_duration, 
-                                               'delay': delay,
-                                               'protocol': protocol,
-                                               'reward_center': 1 if reward_center else 0,  
-                                               'data_type': 'wheel',
-                                               'bins_size_s': bins_size_s,
-                                               **kwargs},
-                                        name=f"{data_set_mode}")
-                )
-            mouse_session_list.append(mouse)
-            
-        final_wheel_speed_xr = xr.concat(xarray_list, pd.Index(mouse_session_list, name="individue"))
+        else:
         
-        if save:
-            os.makedirs(os.path.dirname(saving_path), exist_ok=True)
-            final_wheel_speed_xr.to_netcdf(saving_path)
-        
-        return final_wheel_speed_xr
+            final_wheel_speed_df = final_wheel_speed_df.groupby(['time', 'mouse', 'delay', 'protocol'])['instant_speed'].mean().reset_index()
+            
+            #convertion to DataArray so that all data have the same structure
+            xarray_list = []
+            mouse_session_list = []
+            for mouse, delay, protocol in final_wheel_speed_df.groupby(['mouse', 'delay', 'protocol']).groups.keys():
+                mask = (final_wheel_speed_df['mouse'] == mouse) & \
+                       (final_wheel_speed_df['delay'] == delay) & \
+                       (final_wheel_speed_df['protocol'] == protocol)
+                
+                current_session_wheel_speed_df = final_wheel_speed_df[mask]
+                
+                if len(current_session_wheel_speed_df) < len(bins): #some bin are empty (not even one lick on this specific bin for the all session)
+                    missing_bins = bins[~np.isin(bins, current_session_wheel_speed_df['time'].tolist())]
+                    row_to_add = {'time': missing_bins,
+                                  'mouse': [mouse]*len(missing_bins),
+                                  'delay': [delay]*len(missing_bins),
+                                  'protocol': [protocol]*len(missing_bins),
+                                  'instant_speed': [0]*len(missing_bins),
+                                  }
+                    current_session_wheel_speed_df = pd.concat([current_session_wheel_speed_df, pd.DataFrame(row_to_add)])
+                    current_session_wheel_speed_df = current_session_wheel_speed_df.sort_values(by='time')
+                
+                xarray_list.append(xr.DataArray(
+                                            current_session_wheel_speed_df['instant_speed'],
+                                            dims=('times'),
+                                            coords={'times': current_session_wheel_speed_df['time']},
+                                            attrs={'pre_reward_duration':pre_reward_duration, 
+                                                   'delay': delay,
+                                                   'protocol': protocol,
+                                                   'reward_center': 1 if reward_center else 0,  
+                                                   'data_type': 'wheel',
+                                                   'bins_size_s': bins_size_s,
+                                                   **kwargs},
+                                            name=f"{data_set_mode}")
+                    )
+                mouse_session_list.append(mouse)
+                
+            final_wheel_speed_xr = xr.concat(xarray_list, pd.Index(mouse_session_list, name="individue"))
+            
+            if save:
+                os.makedirs(os.path.dirname(saving_path), exist_ok=True)
+                final_wheel_speed_xr.to_netcdf(saving_path)
+            
+            return final_wheel_speed_xr
     
 if __name__ == "__main__":
     wheel_ds = compute_average_wheel_speed_training_session(bins_size_s=0.05, data_set_mode='P0_first', delay='Fixed Delay', reward_center=True, save=False)
